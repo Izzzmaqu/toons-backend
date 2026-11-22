@@ -35,9 +35,20 @@ public class LoginSolicitudValidatorPruebas
     [InlineData("@ejemplo.com")]
     [InlineData("persona@")]
     [InlineData("a@@b.com")]
+    [InlineData("persona@dominio")]
+    [InlineData("persona@.com")]
+    [InlineData("persona@dominio.")]
+    [InlineData("per sona@ejemplo.com")]
     public void Correo_con_formato_malo_devuelve_correo_invalido(string correo)
     {
         Assert.Equal([CodigosError.CorreoInvalido], CodigosDe(correo, ContrasenaValida));
+    }
+
+    [Fact]
+    public void Correo_mayor_a_254_caracteres_devuelve_correo_invalido()
+    {
+        var correoLargo = $"{new string('a', 245)}@ejemplo.com";
+        Assert.Equal([CodigosError.CorreoInvalido], CodigosDe(correoLargo, ContrasenaValida));
     }
 
     [Theory]
@@ -52,6 +63,13 @@ public class LoginSolicitudValidatorPruebas
     public void Contrasena_de_siete_caracteres_devuelve_contrasena_corta()
     {
         Assert.Equal([CodigosError.ContrasenaCorta], CodigosDe(CorreoValido, "1234567"));
+    }
+
+    [Fact]
+    public void Contrasena_mayor_a_128_caracteres_devuelve_contrasena_corta()
+    {
+        var contrasenaLarga = new string('a', 129);
+        Assert.Equal([CodigosError.ContrasenaCorta], CodigosDe(CorreoValido, contrasenaLarga));
     }
 
     [Fact]
@@ -103,15 +121,25 @@ public class LoginSolicitudValidatorPruebas
 
     private static bool EsCorreoAceptable(string correo)
     {
-        var partes = correo.Split('@');
-        return partes.Length == 2
-            && partes[0].Length > 0
-            && partes[1].Length > 0
-            && !string.IsNullOrWhiteSpace(correo);
+        if (string.IsNullOrWhiteSpace(correo) || correo.Length > 254)
+            return false;
+
+        var recortado = correo.Trim();
+        if (recortado.Any(char.IsWhiteSpace))
+            return false;
+
+        var partes = recortado.Split('@');
+        if (partes.Length != 2 || partes[0].Length == 0 || partes[1].Length == 0)
+            return false;
+
+        var dominio = partes[1];
+        return dominio.Contains('.') && !dominio.StartsWith('.') && !dominio.EndsWith('.');
     }
 
     private static bool EsContrasenaAceptable(string contrasena)
     {
-        return contrasena.Length >= 8 && !string.IsNullOrWhiteSpace(contrasena);
+        return !string.IsNullOrWhiteSpace(contrasena)
+            && contrasena.Length >= 8
+            && contrasena.Length <= 128;
     }
 }
