@@ -11,6 +11,9 @@ public class IdiomaConfiguracion : IEntityTypeConfiguration<Idioma>
         idioma.ToTable("idiomas");
         idioma.HasKey(i => i.Id);
         idioma.Property(i => i.Nombre).HasMaxLength(50).IsRequired();
+        idioma.Property(i => i.Codigo).HasMaxLength(10);
+        idioma.Property(i => i.Activo).HasDefaultValue(true);
         idioma.HasIndex(i => i.Nombre).IsUnique();
+        idioma.HasIndex(i => i.Codigo).IsUnique();
     }
 }

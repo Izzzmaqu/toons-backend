@@ -43,7 +43,13 @@ public class SembradorDatos(ToonsDbContext contexto, IPasswordHasher hasher, Tim
 
     private List<Usuario> CrearUsuarios(DateTime ahora)
     {
-        var administrador = new Rol { Nombre = NombresDeRol.Administrador };
+        var administrador = new Rol
+        {
+            Nombre = NombresDeRol.Administrador,
+            PuedePublicar = true,
+            PuedeModerar = true,
+            PuedeAdministrar = true,
+        };
         var lector = new Rol { Nombre = NombresDeRol.Lector };
         return
         [

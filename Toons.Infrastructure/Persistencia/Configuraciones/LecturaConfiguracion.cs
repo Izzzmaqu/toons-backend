@@ -8,8 +8,12 @@ public class LecturaConfiguracion : IEntityTypeConfiguration<Lectura>
 {
     public void Configure(EntityTypeBuilder<Lectura> lectura)
     {
-        lectura.ToTable("lecturas");
+        lectura.ToTable(
+            "lecturas",
+            tabla => tabla.HasCheckConstraint("ck_lecturas_ultima_pagina", "ultima_pagina >= 1"));
         lectura.HasKey(l => l.Id);
+        lectura.Property(l => l.UltimaPagina).HasDefaultValue(1).HasSentinel(1);
+        lectura.Property(l => l.Completado).HasDefaultValue(false);
         lectura.HasIndex(l => l.FechaLectura);
         lectura.HasOne(l => l.Usuario)
             .WithMany(u => u.Lecturas)

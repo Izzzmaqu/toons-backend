@@ -11,6 +11,9 @@ public class Usuario
     public int IntentosFallidos { get; private set; }
     public DateTime? BloqueadoHasta { get; private set; }
     public DateTime FechaRegistro { get; set; }
+    public string? AvatarUrl { get; set; }
+    public bool Activo { get; set; } = true;
+    public DateTime? UltimoAcceso { get; set; }
     public ICollection<Obra> ObrasCreadas { get; set; } = [];
     public ICollection<Favorito> Favoritos { get; set; } = [];
     public ICollection<Lectura> Lecturas { get; set; } = [];

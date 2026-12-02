@@ -10,7 +10,11 @@ public class Obra
     public Usuario Creador { get; set; } = null!;
     public int IdiomaId { get; set; }
     public Idioma Idioma { get; set; } = null!;
+    public string Tipo { get; set; } = TiposDeObra.Webtoon;
+    public string Estado { get; set; } = EstadosDeObra.EnEmision;
+    public string ClasificacionEdad { get; set; } = ClasificacionesDeEdad.TodoPublico;
     public DateTime FechaCreacion { get; set; }
+    public DateTime FechaActualizacion { get; set; }
     public ICollection<ObraEtiqueta> ObrasEtiquetas { get; set; } = [];
     public ICollection<Capitulo> Capitulos { get; set; } = [];
     public ICollection<Favorito> Favoritos { get; set; } = [];

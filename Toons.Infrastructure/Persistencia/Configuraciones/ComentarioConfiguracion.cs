@@ -11,6 +11,11 @@ public class ComentarioConfiguracion : IEntityTypeConfiguration<Comentario>
         comentario.ToTable("comentarios");
         comentario.HasKey(c => c.Id);
         comentario.Property(c => c.Texto).HasMaxLength(1000).IsRequired();
+        comentario.Property(c => c.Visible).HasDefaultValue(true);
+        comentario.HasOne(c => c.ComentarioPadre)
+            .WithMany(c => c.Respuestas)
+            .HasForeignKey(c => c.ComentarioPadreId)
+            .OnDelete(DeleteBehavior.Restrict);
         comentario.HasOne(c => c.Usuario)
             .WithMany(u => u.Comentarios)
             .HasForeignKey(c => c.UsuarioId)

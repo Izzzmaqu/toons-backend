@@ -109,6 +109,10 @@ namespace Toons.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("ComentarioPadreId")
+                        .HasColumnType("integer")
+                        .HasColumnName("comentario_padre_id");
+
                     b.Property<DateTime>("Fecha")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha");
@@ -127,8 +131,17 @@ namespace Toons.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("usuario_id");
 
+                    b.Property<bool>("Visible")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("visible");
+
                     b.HasKey("Id")
                         .HasName("pk_comentarios");
+
+                    b.HasIndex("ComentarioPadreId")
+                        .HasDatabaseName("ix_comentarios_comentario_padre_id");
 
                     b.HasIndex("ObraId")
                         .HasDatabaseName("ix_comentarios_obra_id");
@@ -147,6 +160,11 @@ namespace Toons.Infrastructure.Migrations
                         .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("descripcion");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -196,6 +214,17 @@ namespace Toons.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("activo");
+
+                    b.Property<string>("Codigo")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("codigo");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -204,6 +233,10 @@ namespace Toons.Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_idiomas");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique()
+                        .HasDatabaseName("ix_idiomas_codigo");
 
                     b.HasIndex("Nombre")
                         .IsUnique()
@@ -225,9 +258,21 @@ namespace Toons.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("capitulo_id");
 
+                    b.Property<bool>("Completado")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("completado");
+
                     b.Property<DateTime>("FechaLectura")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("fecha_lectura");
+
+                    b.Property<int>("UltimaPagina")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("ultima_pagina");
 
                     b.Property<int>("UsuarioId")
                         .HasColumnType("integer")
@@ -245,7 +290,10 @@ namespace Toons.Infrastructure.Migrations
                     b.HasIndex("UsuarioId")
                         .HasDatabaseName("ix_lecturas_usuario_id");
 
-                    b.ToTable("lecturas", (string)null);
+                    b.ToTable("lecturas", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_lecturas_ultima_pagina", "ultima_pagina >= 1");
+                        });
                 });
 
             modelBuilder.Entity("Toons.Domain.Entidades.Obra", b =>
@@ -257,6 +305,14 @@ namespace Toons.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("ClasificacionEdad")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("todo_publico")
+                        .HasColumnName("clasificacion_edad");
+
                     b.Property<int>("CreadorId")
                         .HasColumnType("integer")
                         .HasColumnName("creador_id");
@@ -266,6 +322,20 @@ namespace Toons.Infrastructure.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
                         .HasColumnName("descripcion");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("en_emision")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTime>("FechaActualizacion")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha_actualizacion")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
                     b.Property<DateTime>("FechaCreacion")
                         .HasColumnType("timestamp with time zone")
@@ -280,6 +350,14 @@ namespace Toons.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("portada");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("webtoon")
+                        .HasColumnName("tipo");
 
                     b.Property<string>("Titulo")
                         .IsRequired()
@@ -296,7 +374,14 @@ namespace Toons.Infrastructure.Migrations
                     b.HasIndex("IdiomaId")
                         .HasDatabaseName("ix_obras_idioma_id");
 
-                    b.ToTable("obras", (string)null);
+                    b.ToTable("obras", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_obras_clasificacion_edad", "clasificacion_edad IN ('todo_publico', '+13', '+16', '+18')");
+
+                            t.HasCheckConstraint("ck_obras_estado", "estado IN ('en_emision', 'finalizada', 'pausada', 'cancelada')");
+
+                            t.HasCheckConstraint("ck_obras_tipo", "tipo IN ('manga', 'manhwa', 'manhua', 'webtoon', 'comic')");
+                        });
                 });
 
             modelBuilder.Entity("Toons.Domain.Entidades.ObraEtiqueta", b =>
@@ -360,11 +445,34 @@ namespace Toons.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("descripcion");
+
                     b.Property<string>("Nombre")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("nombre");
+
+                    b.Property<bool>("PuedeAdministrar")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("puede_administrar");
+
+                    b.Property<bool>("PuedeModerar")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("puede_moderar");
+
+                    b.Property<bool>("PuedePublicar")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("puede_publicar");
 
                     b.HasKey("Id")
                         .HasName("pk_roles");
@@ -384,6 +492,17 @@ namespace Toons.Infrastructure.Migrations
                         .HasColumnName("id");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("activo");
+
+                    b.Property<string>("AvatarUrl")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)")
+                        .HasColumnName("avatar_url");
 
                     b.Property<DateTime?>("BloqueadoHasta")
                         .HasColumnType("timestamp with time zone")
@@ -418,6 +537,10 @@ namespace Toons.Infrastructure.Migrations
                     b.Property<int>("RolId")
                         .HasColumnType("integer")
                         .HasColumnName("rol_id");
+
+                    b.Property<DateTime?>("UltimoAcceso")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultimo_acceso");
 
                     b.HasKey("Id")
                         .HasName("pk_usuarios");
@@ -467,6 +590,12 @@ namespace Toons.Infrastructure.Migrations
 
             modelBuilder.Entity("Toons.Domain.Entidades.Comentario", b =>
                 {
+                    b.HasOne("Toons.Domain.Entidades.Comentario", "ComentarioPadre")
+                        .WithMany("Respuestas")
+                        .HasForeignKey("ComentarioPadreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_comentarios_comentarios_comentario_padre_id");
+
                     b.HasOne("Toons.Domain.Entidades.Obra", "Obra")
                         .WithMany("Comentarios")
                         .HasForeignKey("ObraId")
@@ -480,6 +609,8 @@ namespace Toons.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_comentarios_usuarios_usuario_id");
+
+                    b.Navigation("ComentarioPadre");
 
                     b.Navigation("Obra");
 
@@ -599,6 +730,11 @@ namespace Toons.Infrastructure.Migrations
                     b.Navigation("Lecturas");
 
                     b.Navigation("Paginas");
+                });
+
+            modelBuilder.Entity("Toons.Domain.Entidades.Comentario", b =>
+                {
+                    b.Navigation("Respuestas");
                 });
 
             modelBuilder.Entity("Toons.Domain.Entidades.Etiqueta", b =>

@@ -35,6 +35,18 @@ public sealed class SembradorDatosPruebas : IAsyncLifetime
     }
 
     [Fact]
+    public void Los_roles_sembrados_tienen_los_permisos_que_les_corresponden()
+    {
+        using var contexto = Contexto();
+
+        var administrador = contexto.Roles.Single(r => r.Nombre == "administrador");
+        var lector = contexto.Roles.Single(r => r.Nombre == "lector");
+
+        Assert.Equal((true, true, true), (administrador.PuedePublicar, administrador.PuedeModerar, administrador.PuedeAdministrar));
+        Assert.Equal((false, false, false), (lector.PuedePublicar, lector.PuedeModerar, lector.PuedeAdministrar));
+    }
+
+    [Fact]
     public void Cada_capitulo_tiene_entre_tres_y_cinco_paginas()
     {
         using var contexto = Contexto();

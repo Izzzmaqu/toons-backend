@@ -11,6 +11,7 @@ public class EtiquetaConfiguracion : IEntityTypeConfiguration<Etiqueta>
         etiqueta.ToTable("etiquetas");
         etiqueta.HasKey(e => e.Id);
         etiqueta.Property(e => e.Nombre).HasMaxLength(50).IsRequired();
+        etiqueta.Property(e => e.Descripcion).HasMaxLength(255);
         etiqueta.HasIndex(e => e.Nombre).IsUnique();
     }
 }

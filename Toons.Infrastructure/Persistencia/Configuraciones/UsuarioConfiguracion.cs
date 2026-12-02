@@ -13,6 +13,8 @@ public class UsuarioConfiguracion : IEntityTypeConfiguration<Usuario>
         usuario.Property(u => u.Nombre).HasMaxLength(100).IsRequired();
         usuario.Property(u => u.Correo).HasMaxLength(254).IsRequired();
         usuario.Property(u => u.ContrasenaHash).HasMaxLength(500).IsRequired();
+        usuario.Property(u => u.AvatarUrl).HasMaxLength(255);
+        usuario.Property(u => u.Activo).HasDefaultValue(true);
         usuario.HasIndex(u => u.Correo).IsUnique();
         usuario.HasOne(u => u.Rol)
             .WithMany(r => r.Usuarios)

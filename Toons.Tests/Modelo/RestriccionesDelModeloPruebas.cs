@@ -252,6 +252,183 @@ public sealed class RestriccionesDelModeloPruebas : IDisposable
         Assert.Single(contexto.Obras);
     }
 
+    private Obra ObraCon(Action<Obra> ajustar)
+    {
+        var nueva = new Obra
+        {
+            Titulo = "Obra con valores propios",
+            Descripcion = "Descripción de prueba",
+            Portada = "portada-03.svg",
+            CreadorId = usuario.Id,
+            IdiomaId = idioma.Id,
+            FechaCreacion = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+        };
+        ajustar(nueva);
+        return nueva;
+    }
+
+    private Comentario ComentarioCon(int? comentarioPadreId = null)
+    {
+        var nuevo = new Comentario
+        {
+            UsuarioId = usuario.Id,
+            ObraId = obra.Id,
+            Texto = "Texto del comentario",
+            ComentarioPadreId = comentarioPadreId,
+        };
+        contexto.Add(nuevo);
+        contexto.SaveChanges();
+        return nuevo;
+    }
+
+    [Theory]
+    [InlineData("manga")]
+    [InlineData("manhwa")]
+    [InlineData("manhua")]
+    [InlineData("webtoon")]
+    [InlineData("comic")]
+    public void Los_tipos_de_obra_permitidos_se_aceptan(string tipo)
+    {
+        contexto.Add(ObraCon(o => o.Tipo = tipo));
+
+        contexto.SaveChanges();
+
+        Assert.Equal(tipo, contexto.Obras.Single(o => o.Titulo == "Obra con valores propios").Tipo);
+    }
+
+    [Theory]
+    [InlineData("novela")]
+    [InlineData("MANGA")]
+    [InlineData(" webtoon")]
+    [InlineData("")]
+    public void Un_tipo_de_obra_fuera_de_la_lista_lo_rechaza_la_base(string tipo)
+    {
+        contexto.Add(ObraCon(o => o.Tipo = tipo));
+
+        AfirmarQueLaBaseRechaza(() => contexto.SaveChanges());
+    }
+
+    [Theory]
+    [InlineData("en_emision")]
+    [InlineData("finalizada")]
+    [InlineData("pausada")]
+    [InlineData("cancelada")]
+    public void Los_estados_de_obra_permitidos_se_aceptan(string estado)
+    {
+        contexto.Add(ObraCon(o => o.Estado = estado));
+
+        contexto.SaveChanges();
+
+        Assert.Equal(estado, contexto.Obras.Single(o => o.Titulo == "Obra con valores propios").Estado);
+    }
+
+    [Theory]
+    [InlineData("activa")]
+    [InlineData("Finalizada")]
+    [InlineData("en emision")]
+    [InlineData("")]
+    public void Un_estado_de_obra_fuera_de_la_lista_lo_rechaza_la_base(string estado)
+    {
+        contexto.Add(ObraCon(o => o.Estado = estado));
+
+        AfirmarQueLaBaseRechaza(() => contexto.SaveChanges());
+    }
+
+    [Theory]
+    [InlineData("todo_publico")]
+    [InlineData("+13")]
+    [InlineData("+16")]
+    [InlineData("+18")]
+    public void Las_clasificaciones_de_edad_permitidas_se_aceptan(string clasificacion)
+    {
+        contexto.Add(ObraCon(o => o.ClasificacionEdad = clasificacion));
+
+        contexto.SaveChanges();
+
+        Assert.Equal(clasificacion, contexto.Obras.Single(o => o.Titulo == "Obra con valores propios").ClasificacionEdad);
+    }
+
+    [Theory]
+    [InlineData("+14")]
+    [InlineData("adulto")]
+    [InlineData("todo publico")]
+    [InlineData("+18 ")]
+    public void Una_clasificacion_de_edad_fuera_de_la_lista_la_rechaza_la_base(string clasificacion)
+    {
+        contexto.Add(ObraCon(o => o.ClasificacionEdad = clasificacion));
+
+        AfirmarQueLaBaseRechaza(() => contexto.SaveChanges());
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(7)]
+    public void La_ultima_pagina_de_uno_en_adelante_se_acepta(int ultimaPagina)
+    {
+        contexto.Lecturas.Add(new Lectura { UsuarioId = usuario.Id, CapituloId = capitulo.Id, UltimaPagina = ultimaPagina });
+
+        contexto.SaveChanges();
+
+        Assert.Equal(ultimaPagina, contexto.Lecturas.Single().UltimaPagina);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void La_ultima_pagina_menor_que_uno_la_rechaza_la_base(int ultimaPagina)
+    {
+        contexto.Lecturas.Add(new Lectura { UsuarioId = usuario.Id, CapituloId = capitulo.Id, UltimaPagina = ultimaPagina });
+
+        AfirmarQueLaBaseRechaza(() => contexto.SaveChanges());
+    }
+
+    [Fact]
+    public void Una_respuesta_a_un_comentario_y_la_respuesta_de_esa_respuesta_son_validas()
+    {
+        var raiz = ComentarioCon();
+        var respuesta = ComentarioCon(raiz.Id);
+        var respuestaDeRespuesta = ComentarioCon(respuesta.Id);
+        contexto.ChangeTracker.Clear();
+
+        var cargado = contexto.Comentarios
+            .Include(c => c.Respuestas).ThenInclude(r => r.Respuestas)
+            .Single(c => c.Id == raiz.Id);
+
+        var primeraRespuesta = Assert.Single(cargado.Respuestas);
+        Assert.Equal(respuesta.Id, primeraRespuesta.Id);
+        Assert.Equal(respuestaDeRespuesta.Id, Assert.Single(primeraRespuesta.Respuestas).Id);
+    }
+
+    [Fact]
+    public void Una_respuesta_a_un_comentario_inexistente_la_rechaza_la_base()
+    {
+        AfirmarQueLaBaseRechaza(() => ComentarioCon(comentarioPadreId: 9999));
+    }
+
+    [Fact]
+    public void No_se_puede_borrar_un_comentario_que_tiene_respuestas()
+    {
+        var raiz = ComentarioCon();
+        ComentarioCon(raiz.Id);
+        MarcarParaBorrarSoloLaFila<Comentario>(raiz.Id);
+
+        AfirmarQueLaBaseRechaza(() => contexto.SaveChanges());
+    }
+
+    [Fact]
+    public void El_codigo_de_idioma_es_unico_pero_varios_idiomas_pueden_no_tener_codigo()
+    {
+        contexto.Add(new Idioma { Nombre = "Inglés", Codigo = "en" });
+        contexto.SaveChanges();
+        contexto.Add(new Idioma { Nombre = "Francés" });
+        contexto.Add(new Idioma { Nombre = "Italiano" });
+        contexto.SaveChanges();
+
+        contexto.Add(new Idioma { Nombre = "Inglés británico", Codigo = "en" });
+
+        AfirmarQueLaBaseRechaza(() => contexto.SaveChanges());
+    }
+
     public void Dispose()
     {
         contexto.Dispose();
