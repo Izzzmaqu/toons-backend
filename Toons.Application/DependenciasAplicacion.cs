@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Toons.Application.Autenticacion;
 using Toons.Application.Obras;
+using Toons.Application.Reportes;
 
 namespace Toons.Application;
 
@@ -14,6 +15,7 @@ public static class DependenciasAplicacion
         servicios.AddScoped<IAutenticacionService, AutenticacionService>();
         servicios.AddScoped<IRegistroService, RegistroService>();
         servicios.AddScoped<IObrasService, ObrasService>();
+        servicios.AddScoped<IReportesService, ReportesService>();
         return servicios;
     }
 }
